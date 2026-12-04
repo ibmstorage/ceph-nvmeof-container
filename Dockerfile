@@ -3,6 +3,9 @@
 ARG SPDK_IMAGE \
     CONTAINER_REGISTRY \
     NVMEOF_TARGET  # either 'gateway' or 'cli'
+# Values are selected by BASE_DISTRO in the Makefile.
+ARG NVMEOF_CLI_BASE_IMAGE
+ARG PYTHON_MINOR
 
 #------------------------------------------------------------------------------
 # Base image for NVMEOF_TARGET=cli (nvmeof-cli)
@@ -133,10 +136,10 @@ WORKDIR $APPDIR
 
 #------------------------------------------------------------------------------
 FROM python-intermediate AS builder-base
-ARG PDM_VERSION=2.29.4 \
-    PDM_INSTALL_CMD=install \
+ARG PDM_VERSION
+ARG PDM_INSTALL_CMD=sync \
     PDM_INSTALL_FLAGS="-v --no-isolation --no-self --no-editable" \
-    PDM_INSTALL_DEV="--dev"
+    PDM_INSTALL_DEV=""
 ENV PDM_INSTALL_FLAGS="$PDM_INSTALL_FLAGS $PDM_INSTALL_DEV"
 
 ENV PDM_CHECK_UPDATE=0
@@ -152,11 +155,11 @@ RUN \
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install --ignore-installed pdm==$PDM_VERSION
+    pip install "pdm==$PDM_VERSION"
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install maturin
+    pip install -U pip "hishel<=1.4.0"
 
 #------------------------------------------------------------------------------
 FROM builder-base AS builder
@@ -164,7 +167,7 @@ FROM builder-base AS builder
 COPY pyproject.toml pdm.lock pdm.toml ./
 RUN \
     --mount=type=cache,target=/root/.cache/pdm \
-    pdm install -v --no-isolation --no-self --no-editable
+    pdm "$PDM_INSTALL_CMD" $PDM_INSTALL_FLAGS
 
 COPY . .
 COPY ceph-nvmeof.conf /src/
