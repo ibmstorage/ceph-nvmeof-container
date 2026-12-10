@@ -153,7 +153,7 @@ RUN \
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install "pdm==$PDM_VERSION"
+    pip install --ignore-installed "pdm==$PDM_VERSION"
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
