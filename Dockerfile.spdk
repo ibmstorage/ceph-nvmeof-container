@@ -72,7 +72,6 @@ RUN --mount=type=cache,target=/var/cache/dnf \
     && dnf install -y \
         https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm \
     && dnf groupinstall -y "Development Tools" || true \
-    && dnf config-manager --set-enabled crb \
     && dnf install $DNF_OPTS -y \
         autoconf automake libtool pkgconf rpmdevtools \
         which asciidoc xmlto \
