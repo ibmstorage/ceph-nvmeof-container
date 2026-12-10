@@ -3,6 +3,9 @@
 ARG SPDK_IMAGE \
     CONTAINER_REGISTRY \
     NVMEOF_TARGET  # either 'gateway' or 'cli'
+# Values are selected by BASE_DISTRO in the Makefile.
+ARG NVMEOF_CLI_BASE_IMAGE
+ARG PYTHON_MINOR
 
 #------------------------------------------------------------------------------
 # Base image for NVMEOF_TARGET=cli (nvmeof-cli)
