@@ -6,7 +6,7 @@ ARG SPDK_IMAGE \
 
 #------------------------------------------------------------------------------
 # Base image for NVMEOF_TARGET=cli (nvmeof-cli)
-FROM registry.redhat.io/ubi9/ubi:9.7 AS base-cli
+FROM ${NVMEOF_CLI_BASE_IMAGE} AS base-cli
 ENV GRPC_DNS_RESOLVER=native
 ENTRYPOINT ["python3", "-m", "control.cli"]
 CMD []
@@ -35,6 +35,9 @@ CMD ["-c", "ceph-nvmeof.conf"]
 # Intermediate layer for Python set-up
 FROM base-$NVMEOF_TARGET AS python-intermediate
 
+# Redeclare so this stage sees the global build args.
+ARG PYTHON_MINOR
+
 RUN \
     --mount=type=cache,target=/var/cache/dnf \
     --mount=type=cache,target=/var/lib/dnf \
@@ -47,7 +50,7 @@ ENV PYTHONUNBUFFERED=1 \
     LANG=C.UTF-8 \
     PIP_NO_CACHE_DIR=off \
     PYTHON_MAJOR=3 \
-    PYTHON_MINOR=9 \
+    PYTHON_MINOR=${PYTHON_MINOR} \
     PDM_PREFER_BINARY=:all:
 
 ARG APPDIR=/src
@@ -125,8 +128,8 @@ WORKDIR $APPDIR
 
 #------------------------------------------------------------------------------
 FROM python-intermediate AS builder-base
-ARG PDM_VERSION=2.17.3 \
-    PDM_INSTALL_CMD=install \
+ARG PDM_VERSION=2.29.4 \
+ARG PDM_INSTALL_CMD=sync \
     PDM_INSTALL_FLAGS="-v --no-isolation --no-self --no-editable" \
     PDM_INSTALL_DEV=""
 ENV PDM_INSTALL_FLAGS="$PDM_INSTALL_FLAGS $PDM_INSTALL_DEV"
@@ -147,13 +150,17 @@ RUN \
     --mount=type=cache,target=/root/.cache/pip \
     pip install pdm==$PDM_VERSION
 
+RUN \
+    --mount=type=cache,target=/root/.cache/pip \
+    pip install -U pip "hishel<=1.4.0"
+
 #------------------------------------------------------------------------------
 FROM builder-base AS builder
 
 COPY pyproject.toml pdm.lock pdm.toml ./
 RUN \
     --mount=type=cache,target=/root/.cache/pdm \
-    pdm install -v --no-isolation --no-self --no-editable
+    pdm "$PDM_INSTALL_CMD" $PDM_INSTALL_FLAGS
 
 COPY . .
 COPY ceph-nvmeof.conf /src/

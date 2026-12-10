@@ -8,12 +8,9 @@ ARG DNF_OPTS="\
   --setopt=keepcache=1 \
   --setopt=cachedir=/var/cache/dnf \
   "
-
 ARG ACCEL_CONFIG_SRC="/accel-config"
 
-#------------------------------------------------------------------------------
-
-FROM quay.io/centos/centos:stream9 AS build
+FROM ${SPDK_BUILD_BASE_IMAGE} AS build
 
 ARG TARGETPLATFORM \
     SPDK_VERSION \
@@ -24,6 +21,18 @@ ARG TARGETPLATFORM \
     SPDK_TARGET_ARCH \
     SPDK_MAKEFLAGS \
     ACCEL_CONFIG_SRC
+
+RUN <<EOF
+    echo Log variables
+    echo ======================================================================
+    echo SPDK_PKGDEP_ARGS=$SPDK_PKGDEP_ARGS
+    echo SPDK_CONFIGURE_ARGS=$SPDK_CONFIGURE_ARGS
+    echo SPDK_TARGET_ARCH=$SPDK_TARGET_ARCH
+    echo SPDK_MAKEFLAGS=$SPDK_MAKEFLAGS
+    echo CEPH_CLUSTER_CEPH_REPO_BASEURL=$CEPH_CLUSTER_CEPH_REPO_BASEURL
+    echo ACCEL_CONFIG_SRC=$ACCEL_CONFIG_SRC
+    echo ======================================================================
+EOF
 
 WORKDIR /src
 COPY . .
@@ -126,11 +135,16 @@ RUN --mount=type=cache,target=/var/cache/dnf \
        rpmbuild/rpm.sh $SPDK_CONFIGURE_ARGS --target-arch="${SPDK_TARGET_ARCH}"
     
 
-# Build bdevperf binary
+# build bdevperf example, will not be a part of generated rpm
 RUN make -C ./examples/bdev/bdevperf
 
 #------------------------------------------------------------------------------
-FROM registry.redhat.io/ubi9/ubi:9.7 as spdk
+FROM ${SPDK_RPM_EXPORT_BASE_IMAGE} AS rpm-export
+COPY --from=build /root/rpmbuild/rpm /rpm
+COPY --from=build /root/rpmbuild/RPMS /rpm
+
+#------------------------------------------------------------------------------
+FROM ${SPDK_RUNTIME_BASE_IMAGE} as spdk
 
 ARG SPDK_CEPH_VERSION \
     SPDK_VERSION \
