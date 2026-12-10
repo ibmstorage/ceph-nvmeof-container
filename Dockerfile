@@ -144,14 +144,16 @@ RUN \
     --mount=type=cache,target=/var/cache/dnf \
     --mount=type=cache,target=/var/lib/dnf \
     dnf install -y python3-pip && \
-    dnf install -y gcc gcc-c++ python3-devel
+    dnf install -y gcc gcc-c++ python3-devel libffi-devel git
+
+# Install setuptools with the distro pip. Pip 26 cannot remove the UBI 9 rpm copy.
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install -U pip setuptools wheel
+    pip install -U pip "setuptools<82" wheel
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install --ignore-installed "pdm==$PDM_VERSION"
+    pip install "pdm==$PDM_VERSION"
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
