@@ -46,9 +46,19 @@ COPY spdk/rpmbuild/ /src/rpmbuild/
 RUN ls -l /src/rpmbuild/
 RUN ls -l /src/configure && ls -l /src/rpmbuild/rpm.sh
 
+RUN --mount=type=secret,id=org-id \
+    --mount=type=secret,id=activation-key \
+    set -eux \
+    && subscription-manager register \
+        --activationkey=$(cat /run/secrets/activation-key) \
+        --org=$(cat /run/secrets/org-id) \
+    && subscription-manager repos \
+        --enable=rhel-9-for-$(uname -m)-baseos-rpms \
+        --enable=rhel-9-for-$(uname -m)-appstream-rpms \
+        --enable=codeready-builder-for-rhel-9-$(uname -m)-rpms
 
-RUN \
-    --mount=type=cache,target=/var/cache/dnf \
+# Install build dependencies
+RUN --mount=type=cache,target=/var/cache/dnf \
     --mount=type=cache,target=/var/lib/dnf \
     dnf install -y $DNF_OPTS \
         rpm-build git-core \
@@ -125,7 +135,7 @@ RUN --mount=type=cache,target=/var/cache/dnf \
         \
         --setopt=install_weak_deps=0 \
     \
-    && python3 -m pip install "uv==0.11.7" \
+    && pip3 install --break-system-packages uv \
     \
     && export PATH=/usr/local/bin:/usr/bin:$PATH \
     \
@@ -196,17 +206,28 @@ RUN \
     --mount=type=bind,from=build,source=/root/rpmbuild/RPMS,target=/accel-rpms \
     --mount=type=cache,target=/var/cache/dnf \
     --mount=type=cache,target=/var/lib/dnf \
-    dnf install -y \
+    set -eux; \
+    \
+    subscription-manager register \
+        --activationkey=$(cat /run/secrets/activation-key) \
+        --org=$(cat /run/secrets/org-id); \
+    \
+    subscription-manager repos \
+        --enable=rhel-9-for-$(uname -m)-baseos-rpms \
+        --enable=rhel-9-for-$(uname -m)-appstream-rpms \
+        --enable=codeready-builder-for-rhel-9-$(uname -m)-rpms; \
+    \
+    dnf $DNF_OPTS install -y \
         dnf-plugins-core \
         https://dl.fedoraproject.org/pub/epel/epel-release-latest-9.noarch.rpm; \
     \
-    dnf install -y \
+    dnf $DNF_OPTS install -y \
         /accel-rpms/$(uname -m)/accel-config-libs-[0-9]*.rpm \
         /accel-rpms/$(uname -m)/accel-config-[0-9]*.rpm; \
     \
-    dnf install -y /rpm/$(uname -m)/*.rpm; \
+    dnf $DNF_OPTS install -y /rpm/$(uname -m)/*.rpm; \
     \
-    dnf update -y
+    subscription-manager unregister
 
 ENTRYPOINT ["/usr/local/bin/nvmf_tgt"]
 CMD ["-u", "-r", "/var/tmp/spdk.sock"]

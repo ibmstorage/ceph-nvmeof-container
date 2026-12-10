@@ -52,6 +52,8 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHON_MAJOR=3 \
     PYTHON_MINOR=${PYTHON_MINOR} \
     PDM_PREFER_BINARY=:all:
+    PIP_ONLY_BINARY=:all: \
+    PIP_DEFAULT_TIMEOUT=100
 
 ARG APPDIR=/src
 
@@ -148,7 +150,7 @@ RUN \
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
-    pip install pdm==$PDM_VERSION
+    pip install --ignore-installed "pdm==$PDM_VERSION"
 
 RUN \
     --mount=type=cache,target=/root/.cache/pip \
@@ -175,3 +177,4 @@ COPY --from=builder /src /src
 ENV PYTHONPATH=/src:$PYTHONPATH
 
 RUN subscription-manager unregister || true
+
