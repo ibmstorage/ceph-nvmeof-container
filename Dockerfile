@@ -24,7 +24,10 @@ RUN --mount=type=secret,id=org-id --mount=type=secret,id=activation-key subscrip
 
 RUN subscription-manager repos --enable=codeready-builder-for-rhel-9-$(arch)-rpms
 
-RUN dnf install -y python3-rados python3-rbd gdb ceph-mon-client-nvmeof librbd1 --nobest --allowerasing
+RUN ( [ -f /etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release ] && rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-redhat-release || true ) && \
+    ( [ -f /etc/pki/rpm-gpg/RPM-GPG-KEY-centosofficial ] && rpm --import /etc/pki/rpm-gpg/RPM-GPG-KEY-centosofficial || true ) && \
+    rpm --import https://download.ceph.com/keys/release.asc && \
+    dnf install -y python3-rados python3-rbd gdb ceph-mon-client-nvmeof librbd1 --nobest --allowerasing
 
 RUN mkdir -p /src
 
