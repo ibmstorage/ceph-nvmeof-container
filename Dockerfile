@@ -25,7 +25,7 @@ WORKDIR ${REMOTE_SOURCES_DIR}/${REMOTE_SOURCES}/app
 
 RUN --mount=type=secret,id=org-id --mount=type=secret,id=activation-key subscription-manager register --activationkey=$(cat /run/secrets/activation-key) --org=$(cat /run/secrets/org-id)
 
-RUN subscription-manager repos --enable=codeready-builder-for-rhel-9-$(arch)-rpms
+#RUN subscription-manager repos --enable=codeready-builder-for-rhel-9-$(arch)-rpms
 
 RUN dnf install -y python3-rados python3-rbd gdb ceph-mon-client-nvmeof librbd1 --nobest --allowerasing
 
